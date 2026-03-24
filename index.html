@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slope Fields Project — AP Calculus</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Lato', sans-serif;
+    background: #f5f5f0;
+    color: #222;
+    min-height: 100vh;
+  }
+
+  #dashboard { display: block; }
+
+  .page-header {
+    background: #fff;
+    border-bottom: 2px solid #ddd;
+    padding: 28px 32px 22px;
+    text-align: center;
+    position: relative;
+  }
+  .page-header .student-name {
+    position: absolute;
+    top: 16px; left: 20px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #888;
+    font-style: italic;
+  }
+  .page-header .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 8px;
+  }
+  .page-header h1 { font-size: 30px; font-weight: 700; margin-bottom: 6px; }
+  .page-header p { font-size: 15px; color: #555; font-weight: 300; }
+
+  .cards-wrap {
+    max-width: 960px;
+    margin: 36px auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .field-card {
+    background: #fff;
+    border: 1.5px solid #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .field-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.10); }
+  .field-card[data-i="0"]:hover { border-color: #4a90d9; }
+  .field-card[data-i="1"]:hover { border-color: #3aaa74; }
+  .field-card[data-i="2"]:hover { border-color: #e0743a; }
+
+  .card-canvas-wrap { background: #fafafa; }
+  .card-canvas-wrap canvas { display: block; width: 100%; }
+
+  .card-info { padding: 14px 16px 18px; }
+  .card-number { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #999; margin-bottom: 4px; }
+  .card-eq { font-family: 'Courier New', monospace; font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+  .field-card[data-i="0"] .card-eq { color: #2a70b8; }
+  .field-card[data-i="1"] .card-eq { color: #1f8a55; }
+  .field-card[data-i="2"] .card-eq { color: #c25820; }
+  .card-name { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+  .card-blurb { font-size: 13px; color: #666; line-height: 1.5; font-weight: 300; }
+  .card-open { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 700; color: #888; transition: color 0.15s; }
+  .field-card:hover .card-open { color: #333; }
+
+  #detail { display: none; }
+
+  .detail-topbar {
+    background: #fff;
+    border-bottom: 2px solid #ddd;
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 16px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .back-btn {
+    font-family: 'Lato', sans-serif; font-size: 14px; font-weight: 700;
+    color: #555; background: none; border: 1.5px solid #ccc;
+    border-radius: 6px; padding: 6px 14px; cursor: pointer; transition: all 0.15s;
+  }
+  .back-btn:hover { background: #f0f0f0; color: #222; }
+  .topbar-eq { font-family: 'Courier New', monospace; font-size: 16px; font-weight: 700; }
+  .topbar-name { font-size: 15px; color: #777; margin-left: auto; font-weight: 300; font-style: italic; }
+
+  .detail-layout {
+    max-width: 1060px; margin: 28px auto; padding: 0 20px 60px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  }
+  @media (max-width: 720px) { .detail-layout { grid-template-columns: 1fr; } }
+
+  .detail-left { display: flex; flex-direction: column; gap: 14px; }
+
+  .canvas-box { background: #fff; border: 1.5px solid #ddd; border-radius: 10px; overflow: hidden; }
+  .canvas-box canvas { display: block; width: 100%; }
+
+  .ctrl-box {
+    background: #fff; border: 1.5px solid #ddd; border-radius: 10px;
+    padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  }
+  .ctrl-row { display: flex; align-items: center; gap: 8px; }
+  .ctrl-lbl { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.07em; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 80px; height: 3px; background: #ccc; border-radius: 2px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: #444; cursor: pointer;
+  }
+  .ctrl-num { font-size: 12px; color: #555; min-width: 24px; font-family: 'Courier New', monospace; }
+  .ctrl-btn {
+    font-family: 'Lato', sans-serif; font-size: 13px; font-weight: 700;
+    padding: 5px 12px; border: 1.5px solid #ccc; border-radius: 6px;
+    background: #fff; color: #555; cursor: pointer; transition: all 0.15s;
+  }
+  .ctrl-btn:hover { background: #f0f0f0; color: #222; }
+  .ctrl-btn.active { background: #eef4fb; color: #2a70b8; border-color: #4a90d9; }
+
+  .hint-text { font-size: 12px; color: #aaa; font-style: italic; }
+
+  .detail-right { display: flex; flex-direction: column; gap: 20px; }
+
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: #999; margin-bottom: 10px; font-weight: 700;
+  }
+
+  .why-box {
+    background: #fff; border: 1.5px solid #ddd;
+    border-left-width: 4px; border-radius: 0 8px 8px 0;
+    padding: 14px 16px;
+  }
+  .why-box p { font-size: 14px; line-height: 1.7; color: #444; font-weight: 300; font-style: italic; }
+
+  .analysis-box { background: #fff; border: 1.5px solid #ddd; border-radius: 10px; overflow: hidden; }
+  .analysis-row { padding: 13px 16px; border-bottom: 1px solid #eee; }
+  .analysis-row:last-child { border-bottom: none; }
+  .analysis-q { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #999; margin-bottom: 5px; }
+  .analysis-a { font-size: 14px; line-height: 1.65; color: #333; font-weight: 300; }
+
+  .tags-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag { font-size: 12px; padding: 4px 10px; border-radius: 20px; border: 1px solid #ddd; color: #666; background: #fafafa; }
+
+  .fade-in { animation: fi 0.25s ease forwards; }
+  @keyframes fi { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
+</style>
+</head>
+<body>
+
+<div id="dashboard">
+  <div class="page-header">
+    <span class="student-name">By: Sreehitha Patnayakuni</span>
+    <p class="eyebrow">AP Calculus AB &nbsp;·&nbsp; Unit 7 &nbsp;·&nbsp; Slope Fields Project</p>
+    <h1>Slope Fields Project</h1>
+    <p>Click on a slope field below to view it and read the full analysis.</p>
+  </div>
+  <div class="cards-wrap" id="cards-wrap"></div>
+</div>
+
+<div id="detail">
+  <div class="detail-topbar">
+    <button class="back-btn" id="back-btn">← Back</button>
+    <span class="topbar-eq" id="topbar-eq"></span>
+    <span class="topbar-name" id="topbar-name"></span>
+  </div>
+  <div class="detail-layout">
+    <div class="detail-left">
+      <div class="canvas-box"><canvas id="main-canvas" height="420"></canvas></div>
+      <div class="ctrl-box">
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">Density</span>
+          <input type="range" id="den-slider" min="8" max="20" value="15" step="1">
+          <span class="ctrl-num" id="den-val">15</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">Window</span>
+          <input type="range" id="win-slider" min="2" max="6" value="4" step="1">
+          <span class="ctrl-num" id="win-val">±4</span>
+        </div>
+        <button class="ctrl-btn" id="curve-btn">Draw curve</button>
+        <button class="ctrl-btn" id="clear-btn">Clear</button>
+      </div>
+      <p class="hint-text" id="hint-text">Click "Draw curve," then click anywhere on the graph to draw a solution curve.</p>
+      <div>
+        <p class="section-title">Key observations</p>
+        <div class="tags-row" id="tags-row"></div>
+      </div>
+    </div>
+    <div class="detail-right">
+      <div>
+        <p class="section-title">Why I chose this field</p>
+        <div class="why-box" id="why-box"><p id="why-text"></p></div>
+      </div>
+      <div>
+        <p class="section-title">Analysis — rubric questions</p>
+        <div class="analysis-box" id="analysis-box"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIELDS = [
+  {
+    label:'Field 1', eq:'dy/dx = -x/y', name:'Circular Symmetry',
+    blurb:'Solution curves are concentric circles. Slope is undefined on the x-axis and zero on the y-axis.',
+    color:'#4a90d9',
+    fn:(x,y)=>y===0?Infinity:-x/y,
+    win:4,
+    seeds:[[3,0],[-3,0],[0,2.5],[0,-2.5],[2,2],[-2,-2],[1.2,0],[-1.2,0]],
+    tags:['Radial symmetry','Circular solution curves','Vertical tangents on x-axis','Horizontal tangents on y-axis','Undefined slope when y = 0'],
+    why:'I chose dy/dx = -x/y because its solution curves are perfect circles centered at the origin, which makes the symmetry very easy to see and describe. It is also a good example of a slope field that has both vertical and horizontal tangent lines at specific locations, which connects directly to what we studied in class.',
+    qa:[
+      {q:'Is there symmetry?',
+       a:'Yes. This slope field has full radial symmetry — it looks the same after rotating 90°, 180°, or 270° around the origin. It is also symmetric across both the x-axis and the y-axis because negating x or y in -x/y does not change the overall pattern of slopes.'},
+      {q:'Is there a line dividing different solution types?',
+       a:'The x-axis and y-axis together divide the plane into four quadrants. In every quadrant the solutions are circular arcs. The slope is positive in Quadrants II and IV and negative in Quadrants I and III, so the two axes act as dividing lines between these behaviors.'},
+      {q:'Why are there horizontal or vertical tangent lines?',
+       a:'Vertical tangent lines occur all along the x-axis (where y = 0) because -x/y is undefined when y = 0 — you cannot divide by zero. Horizontal tangent lines occur all along the y-axis (where x = 0) because -x/y = 0 whenever x = 0.'},
+      {q:'Are two of your graphs mirror images of each other? Why?',
+       a:'This field is its own mirror image across both axes. Reflecting across the x-axis or y-axis produces the exact same slope field. This makes sense because the solution curves are full circles, which are completely symmetric around the origin.'},
+    ]
+  },
+  {
+    label:'Field 2', eq:'dy/dx = y(1-y)', name:'Logistic Growth',
+    blurb:'Two equilibrium lines at y = 0 and y = 1 divide the field into three distinct zones of behavior.',
+    color:'#3aaa74',
+    fn:(x,y)=>y*(1-y),
+    win:3,
+    seeds:[[-2.8,0.5],[-2.8,1.5],[-2.8,-0.3],[-2.8,2.1],[-2.8,0.05],[-2.8,-0.7]],
+    tags:['Horizontal translational symmetry','Two equilibrium lines (y=0 and y=1)','Horizontal tangents on both equilibria','No vertical tangents','Three behavior zones'],
+    why:'I chose dy/dx = y(1-y) because it is the logistic growth equation, the same one used to model real-world population growth. The two equilibrium lines at y = 0 and y = 1 clearly divide the field into three different zones of behavior, which gives a lot to discuss and compare. It also stands out from the other two fields because the slopes only depend on y, not x.',
+    qa:[
+      {q:'Is there symmetry?',
+       a:'This field has horizontal translational symmetry. Since the equation y(1-y) has no x in it, the slope at any point only depends on y. This means every vertical column of slope marks looks exactly the same — you can slide left or right and the field is unchanged. There is no rotational symmetry or reflective symmetry across the axes.'},
+      {q:'Is there a line dividing different solution types?',
+       a:'Yes — there are two dividing lines: y = 0 and y = 1. These are the equilibrium solutions where dy/dx = 0. Between y = 0 and y = 1, solutions increase toward y = 1. Above y = 1, solutions decrease back down toward y = 1. Below y = 0, solutions decrease toward negative infinity. These two lines separate three completely different behaviors.'},
+      {q:'Why are there horizontal or vertical tangent lines?',
+       a:'Horizontal tangent lines appear everywhere along y = 0 and y = 1, because plugging either value into y(1-y) gives a slope of zero. These are the zero-isoclines of the field. There are no vertical tangent lines in this field because y(1-y) is defined for all values of x and y.'},
+      {q:'Are two of your graphs mirror images of each other? Why?',
+       a:'Field 2 is not a mirror image of Field 1 or Field 3. Field 1 has circular solutions and Field 3 has diagonal behavior, while Field 2 is unique because its solutions only move relative to horizontal equilibrium lines. No other field in this project has the same uniform vertical banding.'},
+    ]
+  },
+  {
+    label:'Field 3', eq:'dy/dx = x - y', name:'Diagonal Convergence',
+    blurb:'The line y = x is a diagonal zero-isocline. All solution curves eventually run parallel to y = x - 1.',
+    color:'#e0743a',
+    fn:(x,y)=>x-y,
+    win:4,
+    seeds:[[0,3],[0,-3],[-3,3],[3,-3],[0,0],[-3,0],[3,0]],
+    tags:['Diagonal zero-isocline at y = x','All solutions converge toward y = x - 1','Slopes vary with both x and y','Horizontal tangents along y = x','No equilibrium lines'],
+    why:'I chose dy/dx = x - y because the zero-isocline is the diagonal line y = x, which creates a clear visual dividing line across the whole graph. What I find most interesting is that no matter where you start a solution curve, it eventually runs parallel to the line y = x - 1. This is a very different kind of behavior compared to the circles in Field 1 and the horizontal bands in Field 2, so together the three fields show three very different types of slope field behavior.',
+    qa:[
+      {q:'Is there symmetry?',
+       a:'There is a form of diagonal symmetry along the line y = x, which is where the slope equals zero. The field is not symmetric across the x-axis or y-axis the way Field 1 is. The slopes change based on both x and y together, so the field looks different depending on which direction you move from the origin.'},
+      {q:'Is there a line dividing different solution types?',
+       a:'Yes — the line y = x is the zero-isocline and acts as the dividing line. Above the line (where y > x) all slopes are negative, so solution curves point downward. Below the line (where y < x) all slopes are positive, so solution curves point upward. Both sides eventually converge toward the parallel line y = x - 1.'},
+      {q:'Why are there horizontal or vertical tangent lines?',
+       a:'Horizontal tangent lines occur along the entire line y = x because x - y = 0 whenever x and y are equal. This is not just at one point — it is a whole diagonal line of horizontal slopes. There are no vertical tangent lines because x - y is defined everywhere.'},
+      {q:'Are two of your graphs mirror images of each other? Why?',
+       a:'Field 3 is not a mirror image of Field 1 or Field 2. It is the most unique of the three because solutions converge diagonally toward a specific line (y = x - 1). Neither Field 1 (circles) nor Field 2 (horizontal bands) has anything like this, which is part of why I picked these three fields — they each show a completely different type of slope field behavior.'},
+    ]
+  }
+];
+
+function drawField(canvas, fi, win, N, userCurves){
+  const W=canvas.offsetWidth||400; canvas.width=W;
+  const H=canvas.height, ctx=canvas.getContext('2d'), f=FIELDS[fi];
+  ctx.fillStyle='#fafafa'; ctx.fillRect(0,0,W,H);
+  function toC(x,y){return[(x/win+1)/2*W,(1-(y/win+1)/2)*H];}
+  function fromC(px,py){return[(px/W*2-1)*win,-(py/H*2-1)*win];}
+  ctx.strokeStyle='rgba(0,0,0,0.06)'; ctx.lineWidth=0.5;
+  for(let v=-win;v<=win;v++){
+    let[ax,ay]=toC(v,-win),[bx,by]=toC(v,win);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    [ax,ay]=toC(-win,v);[bx,by]=toC(win,v);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(0,0,0,0.25)'; ctx.lineWidth=1;
+  let[ax,ay]=toC(0,-win),[bx,by]=toC(0,win);
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  [ax,ay]=toC(-win,0);[bx,by]=toC(win,0);
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.font='10px Courier New,monospace';
+  for(let v=-win;v<=win;v++){
+    if(v===0)continue;
+    ctx.textAlign='center'; let[lx,ly]=toC(v,0); ctx.fillText(v,lx,ly+12);
+    ctx.textAlign='right';[lx,ly]=toC(0,v); ctx.fillText(v,lx-4,ly+3);
+  }
+  const step=2*win/N,scaleX=W/(2*win),scaleY=H/(2*win);
+  ctx.strokeStyle=f.color; ctx.lineWidth=1.5;
+  for(let i=0;i<=N;i++){for(let j=0;j<=N;j++){
+    const x=-win+i*step,y=-win+j*step;
+    let m; try{m=f.fn(x,y);}catch(e){continue;}
+    if(!isFinite(m))continue;
+    const cl=Math.max(-25,Math.min(25,m)),ang=Math.atan(cl);
+    const[px,py]=toC(x,y),len=step*scaleX*0.38;
+    const ddx=Math.cos(ang)*len*0.5,ddy=Math.sin(ang)*len*0.5*(scaleX/scaleY);
+    ctx.beginPath();ctx.moveTo(px-ddx,py+ddy);ctx.lineTo(px+ddx,py-ddy);ctx.stroke();
+  }}
+  function euler(x0,y0){
+    const h=0.035,pts=[[x0,y0]];let x=x0,y=y0;
+    for(let i=0;i<400;i++){let m;try{m=f.fn(x,y);}catch(e){break;}
+      if(!isFinite(m))break; x+=h;y+=h*Math.max(-30,Math.min(30,m));
+      if(Math.abs(x)>win*1.15||Math.abs(y)>win*1.6)break; pts.push([x,y]);}
+    x=x0;y=y0;
+    for(let i=0;i<400;i++){let m;try{m=f.fn(x,y);}catch(e){break;}
+      if(!isFinite(m))break; x-=h;y-=h*Math.max(-30,Math.min(30,m));
+      if(Math.abs(x)>win*1.15||Math.abs(y)>win*1.6)break; pts.unshift([x,y]);}
+    return pts;
+  }
+  function drawCurve(pts,color,lw,alpha){
+    if(pts.length<2)return;
+    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.globalAlpha=alpha;
+    ctx.beginPath();let s=false;
+    pts.forEach(([x,y])=>{const[px,py]=toC(x,y);if(!s){ctx.moveTo(px,py);s=true;}else ctx.lineTo(px,py);});
+    ctx.stroke();ctx.restore();
+  }
+  f.seeds.forEach(([x0,y0])=>drawCurve(euler(x0,y0),'rgba(0,0,0,0.2)',1.5,1));
+  userCurves.forEach(([x0,y0])=>drawCurve(euler(x0,y0),f.color,2.5,0.85));
+  return{fromC};
+}
+
+const cardsWrap=document.getElementById('cards-wrap');
+FIELDS.forEach((f,i)=>{
+  const card=document.createElement('div');
+  card.className='field-card';card.dataset.i=i;
+  card.innerHTML=`<div class="card-canvas-wrap"><canvas height="180"></canvas></div>
+    <div class="card-info">
+      <p class="card-number">${f.label}</p>
+      <p class="card-eq">${f.eq}</p>
+      <p class="card-name">${f.name}</p>
+      <p class="card-blurb">${f.blurb}</p>
+      <span class="card-open">View field &rarr;</span>
+    </div>`;
+  cardsWrap.appendChild(card);
+  card.addEventListener('click',()=>openDetail(i));
+});
+setTimeout(()=>{
+  document.querySelectorAll('.field-card').forEach((card,i)=>{drawField(card.querySelector('canvas'),i,4,11,[]);});
+},80);
+
+let activeField=0,detailWin=4,detailN=15,drawingCurve=false,userCurves=[],helpers=null;
+const mainCanvas=document.getElementById('main-canvas');
+const denSlider=document.getElementById('den-slider'),winSlider=document.getElementById('win-slider');
+const denVal=document.getElementById('den-val'),winVal=document.getElementById('win-val');
+const curveBtn=document.getElementById('curve-btn'),clearBtn=document.getElementById('clear-btn');
+const hintText=document.getElementById('hint-text');
+
+function redraw(){helpers=drawField(mainCanvas,activeField,detailWin,detailN,userCurves);}
+denSlider.addEventListener('input',()=>{detailN=+denSlider.value;denVal.textContent=detailN;redraw();});
+winSlider.addEventListener('input',()=>{detailWin=+winSlider.value;winVal.textContent='±'+detailWin;userCurves=[];redraw();});
+curveBtn.addEventListener('click',()=>{
+  drawingCurve=!drawingCurve;
+  curveBtn.classList.toggle('active',drawingCurve);
+  curveBtn.textContent=drawingCurve?'✓ Click graph':'Draw curve';
+  mainCanvas.style.cursor=drawingCurve?'crosshair':'default';
+  hintText.textContent=drawingCurve?'Click anywhere on the graph to place a solution curve.':'Click "Draw curve," then click anywhere on the graph to draw a solution curve.';
+});
+clearBtn.addEventListener('click',()=>{userCurves=[];redraw();});
+mainCanvas.addEventListener('click',e=>{
+  if(!drawingCurve||!helpers)return;
+  const rect=mainCanvas.getBoundingClientRect();
+  const px=(e.clientX-rect.left)*(mainCanvas.width/rect.width);
+  const py=(e.clientY-rect.top)*(mainCanvas.height/rect.height);
+  const[x,y]=helpers.fromC(px,py);
+  userCurves.push([x,y]);redraw();
+});
+
+function openDetail(i){
+  activeField=i;userCurves=[];drawingCurve=false;
+  detailN=15;detailWin=4;
+  denSlider.value=15;denVal.textContent=15;winSlider.value=4;winVal.textContent='±4';
+  curveBtn.classList.remove('active');curveBtn.textContent='Draw curve';
+  mainCanvas.style.cursor='default';
+  hintText.textContent='Click "Draw curve," then click anywhere on the graph to draw a solution curve.';
+  const f=FIELDS[i];
+  const colors=['#4a90d9','#3aaa74','#e0743a'];
+  document.getElementById('topbar-eq').textContent=f.eq;
+  document.getElementById('topbar-eq').style.color=colors[i];
+  document.getElementById('topbar-name').textContent=f.name;
+  document.getElementById('why-text').textContent=f.why;
+  document.getElementById('why-box').style.borderLeftColor=colors[i];
+  const tags=document.getElementById('tags-row');tags.innerHTML='';
+  f.tags.forEach(t=>{const s=document.createElement('span');s.className='tag';s.textContent=t;tags.appendChild(s);});
+  const abox=document.getElementById('analysis-box');abox.innerHTML='';
+  f.qa.forEach(item=>{
+    const row=document.createElement('div');row.className='analysis-row';
+    row.innerHTML=`<p class="analysis-q">${item.q}</p><p class="analysis-a">${item.a}</p>`;
+    abox.appendChild(row);
+  });
+  document.getElementById('dashboard').style.display='none';
+  const det=document.getElementById('detail');det.style.display='block';det.classList.add('fade-in');
+  window.scrollTo(0,0);setTimeout(redraw,60);
+}
+
+document.getElementById('back-btn').addEventListener('click',()=>{
+  document.getElementById('detail').style.display='none';
+  const dash=document.getElementById('dashboard');dash.style.display='block';dash.classList.add('fade-in');
+  setTimeout(()=>{document.querySelectorAll('.field-card').forEach((card,i)=>{drawField(card.querySelector('canvas'),i,4,11,[]);});},60);
+});
+window.addEventListener('resize',()=>{
+  if(document.getElementById('detail').style.display!=='none')redraw();
+  else document.querySelectorAll('.field-card').forEach((card,i)=>{drawField(card.querySelector('canvas'),i,4,11,[]);});
+});
+</script>
+</body>
+</html>
